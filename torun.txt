@@ -1,0 +1,102 @@
+Self-Hosted Re-ranker for RAG - commands to run
+================================================
+
+1. Create and activate a virtual environment
+
+python -m venv .venv
+source .venv/bin/activate
+
+
+2. Install dependencies
+
+pip install -e ".[dev]"
+
+
+3. Run tests
+
+pytest
+
+
+4. Start the API with the default model
+
+uvicorn reranker_service.app:app --host 127.0.0.1 --port 8000
+
+
+5. Check health
+
+curl http://127.0.0.1:8000/health
+
+
+6. Test reranking
+
+curl -X POST http://127.0.0.1:8000/rerank \
+  -H "Content-Type: application/json" \
+  -d '{"query":"How do hard negatives improve reranking?","passages":["Hard negatives teach fine-grained relevance distinctions.","This passage is about image augmentation."],"top_k":2}'
+
+
+7. Generate offline smoke-test triples
+
+python scripts/gen_synthetic.py \
+  --dry-run \
+  --target-triples 200 \
+  --output data/synthetic_triples.jsonl \
+  --overwrite
+
+
+8. Train a local model
+
+python scripts/train_reranker.py \
+  --train-file data/synthetic_triples.jsonl \
+  --output-dir models/domain-minilm-reranker \
+  --epochs 3 \
+  --batch-size 8 \
+  --mixed-precision
+
+
+9. Evaluate the local model
+
+python scripts/eval.py \
+  --model models/domain-minilm-reranker \
+  --synthetic data/synthetic_triples.jsonl \
+  --custom data/hand_labeled_template.jsonl \
+  --output reports/eval.html \
+  --metrics-json reports/metrics.json
+
+
+10. Export to ONNX
+
+python scripts/export_onnx.py \
+  --model-dir models/domain-minilm-reranker \
+  --output-dir models/domain-minilm-reranker-onnx
+
+
+11. Benchmark PyTorch vs ONNX
+
+python scripts/benchmark_latency.py \
+  --torch-model models/domain-minilm-reranker \
+  --onnx-model models/domain-minilm-reranker-onnx
+
+
+12. Serve trained PyTorch model
+
+RERANKER_MODEL=models/domain-minilm-reranker \
+RERANKER_BACKEND=torch \
+uvicorn reranker_service.app:app --host 127.0.0.1 --port 8000
+
+
+13. Serve trained ONNX model
+
+RERANKER_MODEL=models/domain-minilm-reranker-onnx \
+RERANKER_BACKEND=onnx \
+uvicorn reranker_service.app:app --host 127.0.0.1 --port 8000
+
+
+14. Optional: generate synthetic triples with Anthropic
+
+export ANTHROPIC_API_KEY=your_key_here
+python scripts/gen_synthetic.py \
+  --corpus data/ml_abstracts.jsonl \
+  --output data/synthetic_triples.jsonl \
+  --target-triples 5000 \
+  --model claude-haiku-4-5 \
+  --overwrite
