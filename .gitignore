@@ -1,0 +1,47 @@
+# Bytecode and test caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.pyre/
+.coverage
+htmlcov/
+
+# Virtual environments and local Python tooling
+.venv/
+venv/
+env/
+ENV/
+pip-wheel-metadata/
+*.egg-info/
+build/
+dist/
+
+# Local configuration and secrets
+.env
+.env.*
+!.env.example
+
+# Generated model and experiment outputs
+models/
+checkpoints/
+runs/
+wandb/
+mlruns/
+reports/*.html
+reports/*.json
+reports/*.csv
+!reports/.gitkeep
+
+# Generated data artifacts. Keep curated samples committed.
+data/synthetic_triples.jsonl
+data/mined_triples.jsonl
+data/rag_logs.jsonl
+
+# Editor and OS files
+.DS_Store
+.idea/
+.vscode/
+*.swp
